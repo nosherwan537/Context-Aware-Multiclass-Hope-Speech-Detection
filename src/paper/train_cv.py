@@ -207,6 +207,8 @@ def config_name(cfg) -> str:
     name = f"{cfg.train_script}-{cfg.pool}-{cfg.model.split('/')[-1]}"
     if cfg.train_filter != "all":
         name += f"-{cfg.train_filter}"
+    if cfg.subset != "core":
+        name += f"-{cfg.subset}"
     return name
 
 
@@ -217,7 +219,10 @@ def main() -> None:
     p.add_argument("--out-dir", default="results/paper/runs")
     p.add_argument("--train-script", choices=["urdu", "roman", "both"], required=True)
     p.add_argument("--pool", choices=["cls", "mean", "dualhead"], default="cls")
-    p.add_argument("--train-filter", choices=["all", "clean"], default="all")
+    p.add_argument("--subset", choices=["core", "full"], default="core",
+                   help="core: clean benchmark (default); full: incl. film reviews and failed transliterations")
+    p.add_argument("--train-filter", choices=["all", "clean"], default="all",
+                   help="with --subset full: 'clean' trains only on rows with good transliterations")
     p.add_argument("--model", default="xlm-roberta-base")
     p.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     p.add_argument("--seeds", type=int, nargs="+", default=[42])
@@ -230,7 +235,8 @@ def main() -> None:
     cfg = p.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    df = pd.read_csv(cfg.data)
+    df = pd.read_csv(cfg.data, keep_default_na=False)
+    df = df[df["in_core"] if cfg.subset == "core" else df["in_full"]].reset_index(drop=True)
     df["y"] = df["label"].map(LABEL2ID)
     native_df = None
     if cfg.native and Path(cfg.native).exists():

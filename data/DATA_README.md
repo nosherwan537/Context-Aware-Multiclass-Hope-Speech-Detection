@@ -10,11 +10,37 @@
 | `native/native_test.csv` | 407 | Native Roman Urdu hope test set (3 'unclear' removed): 278 Not Hope, 73 Generalized, 39 Realistic, 17 Unrealistic | labels: LLM first pass, human-verified subset |
 | `verification/*.csv` | 60 + 30 | Blind human verification sheets (answer columns empty) | filled by the authors |
 
-## Key numbers
-* Transliteration quality flags (`prepare.py`): 85.2% of rows ok; 666 truncated (<50% of words kept); 131 repetition loops.
-* Audit: 49/50 flagged rows are not fully faithful (flag precision 98%); 44/50 unflagged rows are fully faithful.
-  The gold label no longer follows from the Roman text in 56% of flagged rows vs 2% of unflagged rows.
-* Domain shortcut: 1,576 of 2,313 Not Hope rows are (machine-translated) film reviews; no hope row is.
+## Cleaning pipeline (`src/paper/prepare.py`) and final sizes
+
+Both scripts are cleaned identically (hashtags, @mentions, URLs, "RT", HTML removed), so neither side gets
+signal the other lacks. LLM notes appended to transliterations (23 rows) are stripped. Rows are kept or
+dropped **as Urdu/Roman pairs**, so every comparison is on identical items.
+
+| Step | Rows removed from core | Rule |
+|---|---|---|
+| Start (train + dev, labelled) | 5,242 | |
+| Duplicate copies (retweets, near-identical texts) | 124 | same first 80 Urdu letters, same label: keep longest |
+| Label-conflicting duplicates | 46 (20 groups) | copies of one text with different gold labels: drop all |
+| Near-empty texts | 5 | fewer than 3 Urdu words after cleaning |
+| = **full set** | **5,070** | used only as the noisy comparison setting |
+| Machine-translated film reviews | 1,578 | contains فلم: all Not Hope, trivially separable |
+| Machine-translated TV / other reviews | 154 | review vocabulary + leftover English words, no tweet markers |
+| Truncated transliteration | ~230 | Roman keeps < 50% of the Urdu words |
+| English translation instead of transliteration | ~100 | English function words outnumber Urdu ones |
+| Repetition loops | ~25 | same word 5+ times in a row |
+| Vowel-less garble | ~10 | > 30% of words without vowels (real Roman Urdu: 1.3%) |
+| = **core set** (main benchmark) | **2,976** | Generalized 1,287 · Unrealistic 857 · Not Hope 451 · Realistic 364 |
+
+Exact per-rule counts are printed by `python -m src.paper.prepare`; every row's reason is in
+`parallel.csv` → `excluded_from_core`.
+
+## Audits
+* **Flag validation** (`processed/audit_llm.csv`, 50 flagged + 50 unflagged rows): 49/50 flagged rows are not fully
+  faithful (precision 98%); the gold label no longer follows from the Roman text in 56% of flagged rows vs 2% of
+  unflagged rows.
+* **Residual quality of the final core set** (`processed/core_audit_llm.csv`, 50 random core rows, 48 still in core after
+  the review rule): 38 fully faithful, 8 minor errors, 2 garbled; **label still supported in 91.7%**.
+  Remaining noise is reported as a limitation.
 
 ## Provenance of labels (must be stated in the paper)
 The native-test labels and the audit judgments were produced by an LLM (Claude) following

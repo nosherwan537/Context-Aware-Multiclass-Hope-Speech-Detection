@@ -34,14 +34,15 @@ def main() -> None:
     p.add_argument("--out-dir", default="results/paper/runs")
     a = p.parse_args()
 
-    df = pd.read_csv(a.data)
-    df["y"] = df["label"].map(LABEL2ID)
+    all_rows = pd.read_csv(a.data, keep_default_na=False)
     native = pd.read_csv(a.native) if Path(a.native).exists() else None
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    for script in ["urdu", "roman"]:
-        name = f"{script}-tfidf-lr"
+    for subset, script in [(s, sc) for s in ["core", "full"] for sc in ["urdu", "roman"]]:
+        df = all_rows[all_rows["in_core"] if subset == "core" else all_rows["in_full"]].copy()
+        df["y"] = df["label"].map(LABEL2ID)
+        name = f"{script}-tfidf-lr" + ("" if subset == "core" else "-full")
         for fold in sorted(df.fold.unique()):
             tr, te = df[df.fold != fold], df[df.fold == fold]
             model = make_model().fit(tr[script], tr.y)

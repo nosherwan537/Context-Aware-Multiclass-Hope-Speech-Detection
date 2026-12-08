@@ -4,8 +4,8 @@ Tokenizer: `xlm-roberta-base`, 5242 texts
 
 | Script | words/text (median) | tokens/text (median) | tokens per word | >128 tokens | >256 tokens |
 |---|---|---|---|---|---|
-| urdu | 48 | 72 | 1.37 | 31.0% | 16.3% |
-| roman | 37 | 67 | 1.75 | 26.9% | 18.0% |
+| urdu | 48 | 67 | 1.34 | 30.7% | 15.3% |
+| roman | 37 | 66 | 1.75 | 26.7% | 17.6% |
 
 ## Head A anchors: the token id the model actually matches
 
@@ -32,7 +32,7 @@ Tokenizer: `xlm-roberta-base`, 5242 texts
 
 ## What the heads select on Roman Urdu input (first 256 tokens)
 
-* Head A finds at least one 'anchor' in **87.2%** of texts.
-* Most frequent matched pieces: `▁` (7494), `▁a` (7007), `▁in` (2134), `▁bha` (629), `▁um` (402), `▁khu` (347), `▁shu` (198), `▁zindagi` (167)
-* Head B marks **91.4%** of tokens as 'English' (Roman Urdu is ASCII too),
+* Head A finds at least one 'anchor' in **86.3%** of texts.
+* Most frequent matched pieces: `▁` (7277), `▁a` (7059), `▁in` (2143), `▁bha` (636), `▁um` (402), `▁khu` (347), `▁shu` (200), `▁zindagi` (167)
+* Head B marks **92.1%** of tokens as 'English' (Roman Urdu is ASCII too),
   so Head B is close to mean pooling over the whole text.

@@ -4,7 +4,8 @@
 (transliterated with the Qalb LLM). How much does a hope speech classifier lose on Roman Urdu,
 and why: transliteration errors, tokenization, or the dataset's film-review shortcut?
 
-All experiments use 5-fold cross-validation over the labelled data (train + dev merged; the
+All experiments run on the clean **core** set (2,976 pairs, see `data/DATA_README.md`) unless
+the config ends in `-full`. They use 5-fold cross-validation over the labelled data (train + dev merged; the
 official test file has no labels). The best epoch is chosen on an inner 10% validation split, so
 **no test fold is ever used for any choice**. Each model is scored on its held-out fold in both
 scripts, which gives in-script and cross-script results from the same model.
@@ -55,6 +56,6 @@ To split the work, give each machine different configs with `--only`
 | roman-cls | Roman Urdu | CLS | main Roman Urdu baseline |
 | roman-mean | Roman Urdu | mean | controls for the dual-head (Head B is ~mean pooling) |
 | roman-dualhead | Roman Urdu | original HLSP dual-head | the old model, evaluated properly |
-| roman-cls-clean | Roman Urdu, broken transliterations removed from training | CLS | does cleaning the data help? |
 | both-cls | both scripts | CLS | one model for both scripts |
+| urdu-cls-full / roman-cls-full | noisy full set (film/TV reviews + failed transliterations) | CLS | how much does noise distort results? |
 | urdu/roman-tfidf-lr | either | — | classical baseline |

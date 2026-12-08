@@ -82,14 +82,16 @@ def main() -> None:
     runs = load_runs(Path(a.run_dir))
     if runs.empty:
         raise SystemExit(f"No runs found in {a.run_dir}")
-    meta = pd.read_csv(a.data)[["id", "domain", "quality_ok", "label"]]
+    meta = pd.read_csv(a.data, keep_default_na=False)[["id", "domain", "quality_ok"]]
     runs = runs.merge(meta, on="id")
     configs = sorted(runs.config.unique())
     in_script = runs[runs.test_script == runs.config.map(lambda c: "roman" if train_script(c) == "both" else train_script(c))]
 
     out = ["# Results summary", "",
            "Macro F1 is mean ± std over held-out folds (x seeds). Epochs were chosen on an inner",
-           "validation split only, so no test fold was used for any choice.", ""]
+           "validation split only, so no test fold was used for any choice.",
+           "Configs without a suffix use the clean **core** benchmark; `-full` adds film reviews and failed",
+           "transliterations (see data/DATA_README.md).", ""]
 
     # 1. Main table
     out += ["## 1. Main results (test on Urdu script / test on Roman Urdu)", "",
@@ -126,7 +128,7 @@ def main() -> None:
             "|---|---|---|---|---|---|"]
     for c in configs:
         d = in_script[in_script.config == c]
-        cells = [fold_stats(d), fold_stats(d[d.domain == "tweet"]), f"{(d[d.domain == 'film'].gold == d[d.domain == 'film'].pred).mean():.3f}",
+        cells = [fold_stats(d), fold_stats(d[d.domain == "tweet"]), (f"{(d[d.domain == 'film'].gold == d[d.domain == 'film'].pred).mean():.3f}" if (d.domain == "film").any() else "–"),
                  fold_stats(d[d.quality_ok]), fold_stats(d[~d.quality_ok])]
         out.append(f"| {c} | " + " | ".join(cells) + " |")
 

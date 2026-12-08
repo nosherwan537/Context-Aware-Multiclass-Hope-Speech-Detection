@@ -1,6 +1,6 @@
 """Run the paper's experiment grid one config at a time (resumable: finished runs are skipped).
 
-  python -m src.paper.run_grid --phase 1            # core grid, 1 seed  (6 configs x 5 folds = 30 runs)
+  python -m src.paper.run_grid --phase 1            # core grid, 1 seed  (7 configs x 5 folds = 35 runs)
   python -m src.paper.run_grid --phase 2            # extra seeds for the key configs (40 runs)
   python -m src.paper.run_grid --phase 1 --only urdu-cls both-cls   # split work across machines
 
@@ -17,8 +17,10 @@ CONFIGS = {
     "roman-cls": ["--train-script", "roman", "--pool", "cls"],
     "roman-mean": ["--train-script", "roman", "--pool", "mean"],
     "roman-dualhead": ["--train-script", "roman", "--pool", "dualhead"],
-    "roman-cls-clean": ["--train-script", "roman", "--pool", "cls", "--train-filter", "clean"],
     "both-cls": ["--train-script", "both", "--pool", "cls"],
+    # Same models on the noisy full set: how much do film reviews + failed transliterations distort results?
+    "urdu-cls-full": ["--train-script", "urdu", "--pool", "cls", "--subset", "full"],
+    "roman-cls-full": ["--train-script", "roman", "--pool", "cls", "--subset", "full"],
 }
 PHASES = {
     1: (list(CONFIGS), [42]),
