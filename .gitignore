@@ -34,8 +34,9 @@ checkpoints/
 # Logs
 *.log
 
-# Generated results (reproducible)
-results/
+# Generated results (reproducible); paper-v2 results ARE committed
+results/*
+!results/paper/
 
 # Personal/unrelated files
 *.pdf
