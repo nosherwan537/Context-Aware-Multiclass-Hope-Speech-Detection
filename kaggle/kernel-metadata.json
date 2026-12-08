@@ -1,0 +1,14 @@
+{
+  "id": "nosherwantahir/hope-speech-paper-v2-grid",
+  "title": "hope-speech-paper-v2-grid",
+  "code_file": "run_grid_kaggle.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["nosherwantahir/hope-speech-paper-v2-bundle"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
