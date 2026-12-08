@@ -30,11 +30,13 @@ def make_model():
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--data", default="data/processed/parallel.csv")
+    p.add_argument("--native", default="data/native/native_test.csv")
     p.add_argument("--out-dir", default="results/paper/runs")
     a = p.parse_args()
 
     df = pd.read_csv(a.data)
     df["y"] = df["label"].map(LABEL2ID)
+    native = pd.read_csv(a.native) if Path(a.native).exists() else None
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -46,6 +48,10 @@ def main() -> None:
             preds = {s: model.predict(te[s]).tolist() for s in ["urdu", "roman"]}
             res = {"config": name, "fold": int(fold), "seed": 0, "test_ids": te["id"].tolist(),
                    "gold": te.y.tolist(), "pred": preds}
+            if native is not None:
+                res.update({"native_ids": native.uci_row.tolist(),
+                            "native_gold": native.label.map(LABEL2ID).tolist(),
+                            "native_pred": model.predict(native.text).tolist()})
             (out / f"{name}__fold{fold}__seed0.json").write_text(json.dumps(res))
             print(f"[{name}] fold={fold} in-script macro_f1="
                   f"{f1_score(te.y, preds[script], average='macro'):.4f}")

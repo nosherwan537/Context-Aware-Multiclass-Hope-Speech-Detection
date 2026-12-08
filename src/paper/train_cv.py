@@ -112,7 +112,7 @@ def predict(model, loader, device, use_amp):
     return preds
 
 
-def run_one(df, cfg, fold, seed, device):
+def run_one(df, cfg, fold, seed, device, native_df=None):
     set_seed(seed)
     use_amp = device.type == "cuda" and not cfg.no_fp16
     tok = AutoTokenizer.from_pretrained(cfg.model)
@@ -183,6 +183,12 @@ def run_one(df, cfg, fold, seed, device):
         loader = make_loader(tok, test_df[script].tolist(), test_df.y.values, cfg.max_len, cfg.bs * 2, False)
         preds[script] = predict(model, loader, device, use_amp)
 
+    native = {}
+    if native_df is not None:  # real user-written Roman Urdu, never used for training or selection
+        loader = make_loader(tok, native_df.text.tolist(), native_df.y.values, cfg.max_len, cfg.bs * 2, False)
+        native = {"native_ids": native_df.uci_row.tolist(), "native_gold": native_df.y.tolist(),
+                  "native_pred": predict(model, loader, device, use_amp)}
+
     del model, best_state
     if device.type == "cuda":
         torch.cuda.empty_cache()
@@ -193,6 +199,7 @@ def run_one(df, cfg, fold, seed, device):
         "test_ids": test_df["id"].tolist(),
         "gold": test_df.y.tolist(),
         "pred": preds,
+        **native,
     }
 
 
@@ -206,6 +213,7 @@ def config_name(cfg) -> str:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--data", default="data/processed/parallel.csv")
+    p.add_argument("--native", default="data/native/native_test.csv", help="native Roman Urdu test set (optional)")
     p.add_argument("--out-dir", default="results/paper/runs")
     p.add_argument("--train-script", choices=["urdu", "roman", "both"], required=True)
     p.add_argument("--pool", choices=["cls", "mean", "dualhead"], default="cls")
@@ -224,6 +232,10 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     df = pd.read_csv(cfg.data)
     df["y"] = df["label"].map(LABEL2ID)
+    native_df = None
+    if cfg.native and Path(cfg.native).exists():
+        native_df = pd.read_csv(cfg.native)
+        native_df["y"] = native_df["label"].map(LABEL2ID)
     name = config_name(cfg)
     out_dir = Path(cfg.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -236,7 +248,7 @@ def main() -> None:
                 print(f"[{name}] skip fold={fold} seed={seed} (done)")
                 continue
             t0 = time.time()
-            res = run_one(df, cfg, fold, seed, device)
+            res = run_one(df, cfg, fold, seed, device, native_df)
             res.update({"config": name, "fold": fold, "seed": seed, "args": vars(cfg),
                         "minutes": round((time.time() - t0) / 60, 1)})
             tmp = path.with_suffix(".tmp")
@@ -245,6 +257,9 @@ def main() -> None:
             for s in ["urdu", "roman"]:
                 f1 = f1_score(res["gold"], res["pred"][s], average="macro")
                 print(f"[{name}] fold={fold} seed={seed} test[{s}] macro_f1={f1:.4f}")
+            if "native_pred" in res:
+                f1 = f1_score(res["native_gold"], res["native_pred"], average="macro")
+                print(f"[{name}] fold={fold} seed={seed} native Roman Urdu macro_f1={f1:.4f}")
             print(f"[{name}] saved {path} ({res['minutes']} min)", flush=True)
 
 

@@ -31,6 +31,15 @@ def load_runs(run_dir: Path) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["config", "fold", "seed", "test_script", "id", "gold", "pred"])
 
 
+def load_native(run_dir: Path) -> pd.DataFrame:
+    rows = []
+    for f in sorted(run_dir.glob("*.json")):
+        r = json.loads(f.read_text())
+        for i, g, p in zip(r.get("native_ids", []), r.get("native_gold", []), r.get("native_pred", [])):
+            rows.append((r["config"], r["fold"], r["seed"], i, g, p))
+    return pd.DataFrame(rows, columns=["config", "fold", "seed", "id", "gold", "pred"])
+
+
 def train_script(config: str) -> str:
     return config.split("-")[0]
 
@@ -90,6 +99,18 @@ def main() -> None:
         n_runs = d.groupby(["fold", "seed"]).ngroups
         out.append(f"| {c} | {n_runs} | {fold_stats(d[d.test_script=='urdu'])} | "
                    f"{fold_stats(d[d.test_script=='roman'])} |")
+
+    # 1b. Native Roman Urdu test set
+    native = load_native(Path(a.run_dir))
+    if not native.empty:
+        out += ["", "## 1b. Real user-written Roman Urdu (native test set, never used in training)", "",
+                f"{native.id.nunique()} comments from the UCI Roman Urdu Data Set. Each fold model is scored on all of them.", "",
+                "| Config | Macro F1 (mean ± std over fold models) | " + " | ".join(f"F1 {l}" for l in LABELS) + " |",
+                "|---|---|" + "---|" * len(LABELS)]
+        for c in sorted(native.config.unique()):
+            d = native[native.config == c]
+            f = f1_score(d.gold, d.pred, average=None, labels=range(4))
+            out.append(f"| {c} | {fold_stats(d)} | " + " | ".join(f"{x:.3f}" for x in f) + " |")
 
     # 2. Per-class F1
     out += ["", "## 2. Per-class F1 (in-script test, pooled over folds)", "",
