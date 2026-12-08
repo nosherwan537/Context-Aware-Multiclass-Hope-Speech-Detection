@@ -8,7 +8,7 @@ Find the contact on the Codabench competition page (5635) or in the task overvie
 Dear PolyHope-M organizers,
 
 I am an undergraduate researcher at NUST, Islamabad, working under [Professor's name]. Using the Urdu
-training and development data of PolyHope-M 2025, I created a Roman Urdu (Latin-script) version of every
+training and development data of PolyHope-M 2025 (which I obtained through a Kaggle upload), I created a Roman Urdu (Latin-script) version of every
 text and am studying how much hope speech detection degrades when Urdu is romanized, as most Pakistani
 social media is written in Roman Urdu.
 
